@@ -1,7 +1,4 @@
-use std::{
-    ops::{Deref, DerefMut},
-    time::Duration,
-};
+use std::time::Duration;
 
 use crossterm::{
     cursor,
@@ -12,7 +9,7 @@ use crossterm::{
     terminal::{EnterAlternateScreen, LeaveAlternateScreen},
 };
 use futures::{FutureExt, StreamExt};
-use ratatui::backend::CrosstermBackend as Backend;
+use ratatui::{backend::CrosstermBackend as Backend, layout::Rect};
 use tokio::{
     sync::mpsc::{self, UnboundedReceiver, UnboundedSender},
     task::JoinHandle,
@@ -39,20 +36,38 @@ pub enum Event {
     Tick,
 }
 
-pub struct Terminal {
-    pub terminal: ratatui::Terminal<Backend<IO>>,
-    pub task: JoinHandle<()>,
-    pub cancellation_token: CancellationToken,
-    pub event_rx: UnboundedReceiver<Event>,
-    pub event_tx: UnboundedSender<Event>,
+pub struct TerminalConfig {
     pub frame_rate: f64,
     pub tick_rate: f64,
     pub mouse: bool,
     pub paste: bool,
 }
 
+impl Default for TerminalConfig {
+    fn default() -> Self {
+        Self {
+            frame_rate: 60.0,
+            tick_rate: 250.0,
+            mouse: false,
+            paste: false,
+        }
+    }
+}
+
+pub struct Terminal {
+    terminal: ratatui::Terminal<Backend<IO>>,
+    task: JoinHandle<()>,
+    cancellation_token: CancellationToken,
+    event_rx: UnboundedReceiver<Event>,
+    event_tx: UnboundedSender<Event>,
+    frame_rate: f64,
+    tick_rate: f64,
+    mouse: bool,
+    paste: bool,
+}
+
 impl Terminal {
-    pub fn new() -> std::io::Result<Self> {
+    pub fn new(config: TerminalConfig) -> std::io::Result<Self> {
         let terminal = ratatui::Terminal::new(Backend::new(io()))?;
         let (event_tx, event_rx) = mpsc::unbounded_channel();
         let cancellation_token = CancellationToken::new();
@@ -64,34 +79,22 @@ impl Terminal {
             cancellation_token,
             event_rx,
             event_tx,
-            frame_rate: 60.0,
-            tick_rate: 250.0,
-            mouse: false,
-            paste: false,
+            frame_rate: config.frame_rate,
+            tick_rate: config.tick_rate,
+            mouse: config.mouse,
+            paste: config.paste,
         })
     }
 
-    pub fn tick_rate(mut self, tick_rate: f64) -> Self {
-        self.tick_rate = tick_rate;
-        self
+    pub fn draw<F>(&mut self, f: F) -> std::io::Result<()>
+    where
+        F: FnOnce(&mut ratatui::Frame<'_>),
+    {
+        self.terminal.draw(f)?;
+        Ok(())
     }
 
-    pub fn frame_rate(mut self, frame_rate: f64) -> Self {
-        self.frame_rate = frame_rate;
-        self
-    }
-
-    pub fn mouse(mut self, mouse: bool) -> Self {
-        self.mouse = mouse;
-        self
-    }
-
-    pub fn paste(mut self, paste: bool) -> Self {
-        self.paste = paste;
-        self
-    }
-
-    pub fn start(&mut self) {
+    fn start(&mut self) {
         let tick_delay = Duration::from_millis(self.tick_rate as u64);
         let render_delay = Duration::from_secs_f64(1.0 / self.frame_rate);
         self.cancel();
@@ -154,7 +157,7 @@ impl Terminal {
         });
     }
 
-    pub fn stop(&self) {
+    fn stop(&self) {
         self.cancel();
         let mut counter = 0;
         while !self.task.is_finished() {
@@ -183,7 +186,7 @@ impl Terminal {
     pub fn exit(&mut self) -> std::io::Result<()> {
         self.stop();
         if crossterm::terminal::is_raw_mode_enabled()? {
-            self.flush()?;
+            self.terminal.flush()?;
             if self.paste {
                 crossterm::execute!(io(), DisableBracketedPaste)?;
             }
@@ -196,26 +199,16 @@ impl Terminal {
         Ok(())
     }
 
-    pub fn cancel(&self) {
+    fn cancel(&self) {
         self.cancellation_token.cancel();
     }
 
     pub async fn next(&mut self) -> Option<Event> {
-        self.event_rx.recv().await
-    }
-}
-
-impl Deref for Terminal {
-    type Target = ratatui::Terminal<Backend<IO>>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.terminal
-    }
-}
-
-impl DerefMut for Terminal {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.terminal
+        let event = self.event_rx.recv().await?;
+        if let Event::Resize(w, h) = &event {
+            let _ = self.terminal.resize(Rect::new(0, 0, *w, *h));
+        }
+        Some(event)
     }
 }
 

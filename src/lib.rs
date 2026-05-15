@@ -1,10 +1,13 @@
 pub mod clipboard;
 pub mod component;
 pub mod mime_type;
+pub mod scroll_list;
 pub mod terminal;
 
 pub use component::{Component, Components, Context, EventPropagation, Position};
-pub use terminal::{Event, Frame, Terminal};
+pub use scroll_list::ScrollList;
+pub use ratatui::widgets::ListState;
+pub use terminal::{Event, Frame, Terminal, TerminalConfig};
 
 pub use crossterm::event::KeyCode;
 
@@ -17,7 +20,7 @@ pub mod style {
 }
 
 pub mod widgets {
-    pub use ratatui::widgets::{Block, Borders, List, ListItem, ListState, Paragraph};
+    pub use ratatui::widgets::{Block, Borders, List, ListItem, Paragraph};
 }
 
 pub mod image {
@@ -30,8 +33,6 @@ pub mod image {
     };
 }
 
-use ratatui::layout::Rect;
-
 /// A ready-made event loop. Implement this trait on your app state, then call
 /// `hako::run(state)` to start the TUI.
 pub trait App: Sized {
@@ -43,7 +44,7 @@ pub trait App: Sized {
 }
 
 pub async fn run<A: App>(mut app: A) -> std::io::Result<()> {
-    let mut terminal = Terminal::new()?;
+    let mut terminal = Terminal::new(TerminalConfig::default())?;
     terminal.enter()?;
 
     loop {
@@ -52,10 +53,6 @@ pub async fn run<A: App>(mut app: A) -> std::io::Result<()> {
         }
 
         match terminal.next().await {
-            Some(Event::Resize(w, h)) => {
-                terminal.resize(Rect::new(0, 0, w, h))?;
-                app.handle_event(&Event::Resize(w, h));
-            }
             Some(Event::Render) => {
                 terminal.draw(|frame| app.render(frame))?;
             }
