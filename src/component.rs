@@ -67,9 +67,9 @@ impl<S> Components<S> {
         self.components.pop();
     }
 
-    pub fn cursor(&self, frame: &mut Frame<'_>, context: &mut Context<S>) -> Option<Position> {
+    pub fn cursor(&self, context: &mut Context<S>) -> Option<Position> {
         for component in self.components.iter().rev() {
-            if let Some(cursor) = component.cursor(frame.area(), context.state) {
+            if let Some(cursor) = component.cursor(self.area, context.state) {
                 return Some(cursor);
             }
         }
@@ -106,7 +106,10 @@ impl<S> Components<S> {
 
     pub fn render(&mut self, frame: &mut Frame<'_>, context: &mut Context<S>) {
         for component in &mut self.components {
-            component.render(frame, frame.area(), context);
+            component.render(frame, self.area, context);
+        }
+        if let Some(pos) = self.cursor(context) {
+            frame.set_cursor_position((pos.x as u16, pos.y as u16));
         }
     }
 }
