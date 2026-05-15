@@ -7,30 +7,16 @@ pub trait Clipboard {
     fn write_image(&self, path: &Path) -> Result<(), ClipboardError>;
 }
 
-pub struct ClipboardContext {
-    inner: Box<dyn Clipboard>,
+pub fn clipboard() -> Result<Box<dyn Clipboard>, ClipboardError> {
+    #[cfg(target_os = "linux")]
+    if std::env::var("WAYLAND_DISPLAY").is_ok() {
+        return Ok(Box::new(WaylandClipboard));
+    }
+
+    Err(ClipboardError::UnsupportedPlatform)
 }
 
-impl ClipboardContext {
-    pub fn new() -> Result<Self, ClipboardError> {
-        #[cfg(target_os = "linux")]
-        if std::env::var("WAYLAND_DISPLAY").is_ok() {
-            return Ok(Self { inner: Box::new(WaylandClipboard) });
-        }
-
-        Err(ClipboardError::UnsupportedPlatform)
-    }
-
-    pub fn write(&self, text: &str) -> Result<(), ClipboardError> {
-        self.inner.write(text)
-    }
-
-    pub fn write_image(&self, path: &Path) -> Result<(), ClipboardError> {
-        self.inner.write_image(path)
-    }
-}
-
-pub struct WaylandClipboard;
+struct WaylandClipboard;
 
 impl Clipboard for WaylandClipboard {
     fn write(&self, text: &str) -> Result<(), ClipboardError> {
