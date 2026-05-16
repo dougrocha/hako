@@ -4,6 +4,8 @@ pub mod mime_type;
 pub mod scroll_list;
 pub mod terminal;
 
+use std::future::Future;
+
 pub use component::{Component, Components, Context, EventPropagation, Position};
 pub use scroll_list::ScrollList;
 pub use ratatui::widgets::ListState;
@@ -20,6 +22,7 @@ pub mod style {
 }
 
 pub mod widgets {
+    pub use ratatui::text::{Line, Span};
     pub use ratatui::widgets::{Block, Borders, List, ListItem, Paragraph};
 }
 
@@ -36,9 +39,13 @@ pub mod image {
 /// A ready-made event loop. Implement this trait on your app state, then call
 /// `hako::run(state)` to start the TUI.
 pub trait App: Sized {
+    type Action;
+
     fn should_quit(&self) -> bool;
 
-    fn handle_event(&mut self, event: &Event);
+    fn handle_event(&mut self, event: &Event) -> Option<Self::Action>;
+
+    fn on_action(&mut self, action: Self::Action) -> impl Future<Output = ()>;
 
     fn render(&mut self, frame: &mut Frame<'_>);
 }
@@ -57,7 +64,9 @@ pub async fn run<A: App>(mut app: A) -> std::io::Result<()> {
                 terminal.draw(|frame| app.render(frame))?;
             }
             Some(event) => {
-                app.handle_event(&event);
+                if let Some(action) = app.handle_event(&event) {
+                    app.on_action(action).await;
+                }
             }
             None => break,
         }
