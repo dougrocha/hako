@@ -38,7 +38,7 @@ pub enum Event {
 
 pub struct TerminalConfig {
     pub frame_rate: f64,
-    pub tick_rate: f64,
+    pub tick_interval: Duration,
     pub mouse: bool,
     pub paste: bool,
 }
@@ -47,7 +47,7 @@ impl Default for TerminalConfig {
     fn default() -> Self {
         Self {
             frame_rate: 60.0,
-            tick_rate: 250.0,
+            tick_interval: Duration::from_millis(250),
             mouse: false,
             paste: false,
         }
@@ -61,7 +61,7 @@ pub struct Terminal {
     event_rx: UnboundedReceiver<Event>,
     event_tx: UnboundedSender<Event>,
     frame_rate: f64,
-    tick_rate: f64,
+    tick_interval: Duration,
     mouse: bool,
     paste: bool,
 }
@@ -80,7 +80,7 @@ impl Terminal {
             event_rx,
             event_tx,
             frame_rate: config.frame_rate,
-            tick_rate: config.tick_rate,
+            tick_interval: config.tick_interval,
             mouse: config.mouse,
             paste: config.paste,
         })
@@ -95,7 +95,7 @@ impl Terminal {
     }
 
     fn start(&mut self) {
-        let tick_delay = Duration::from_millis(self.tick_rate as u64);
+        let tick_delay = self.tick_interval;
         let render_delay = Duration::from_secs_f64(1.0 / self.frame_rate);
         self.cancel();
         self.cancellation_token = CancellationToken::new();
