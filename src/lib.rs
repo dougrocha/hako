@@ -1,13 +1,17 @@
 pub mod clipboard;
 pub mod component;
+pub mod error;
 pub mod mime_type;
 pub mod scroll_list;
 pub mod terminal;
+pub mod text_input;
 
 use std::future::Future;
 
 pub use component::{Component, Components, Context, EventPropagation, Position};
+pub use error::{Error, Result};
 pub use scroll_list::ScrollList;
+pub use text_input::{TextInput, TextInputEvent};
 pub use ratatui::widgets::ListState;
 pub use terminal::{Event, Frame, Terminal, TerminalConfig};
 
@@ -50,7 +54,7 @@ pub trait App: Sized {
     fn render(&mut self, frame: &mut Frame<'_>);
 }
 
-pub async fn run<A: App>(mut app: A) -> std::io::Result<()> {
+pub async fn run<A: App>(mut app: A) -> Result<()> {
     let mut terminal = Terminal::new(TerminalConfig::default())?;
     terminal.enter()?;
 

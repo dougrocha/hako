@@ -67,7 +67,7 @@ pub struct Terminal {
 }
 
 impl Terminal {
-    pub fn new(config: TerminalConfig) -> std::io::Result<Self> {
+    pub fn new(config: TerminalConfig) -> crate::error::Result<Self> {
         let terminal = ratatui::Terminal::new(Backend::new(io()))?;
         let (event_tx, event_rx) = mpsc::unbounded_channel();
         let cancellation_token = CancellationToken::new();
@@ -86,7 +86,7 @@ impl Terminal {
         })
     }
 
-    pub fn draw<F>(&mut self, f: F) -> std::io::Result<()>
+    pub fn draw<F>(&mut self, f: F) -> crate::error::Result<()>
     where
         F: FnOnce(&mut ratatui::Frame<'_>),
     {
@@ -170,7 +170,7 @@ impl Terminal {
         }
     }
 
-    pub fn enter(&mut self) -> std::io::Result<()> {
+    pub fn enter(&mut self) -> crate::error::Result<()> {
         crossterm::terminal::enable_raw_mode()?;
         crossterm::execute!(io(), EnterAlternateScreen, cursor::Hide)?;
         if self.mouse {
@@ -183,7 +183,7 @@ impl Terminal {
         Ok(())
     }
 
-    pub fn exit(&mut self) -> std::io::Result<()> {
+    pub fn exit(&mut self) -> crate::error::Result<()> {
         self.stop();
         if crossterm::terminal::is_raw_mode_enabled()? {
             self.terminal.flush()?;

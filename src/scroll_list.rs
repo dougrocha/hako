@@ -54,6 +54,12 @@ impl ScrollList {
         self.state.select(Some(next));
     }
 
+    pub fn select(&mut self, index: usize) {
+        if self.len > 0 {
+            self.state.select(Some(index.min(self.len - 1)));
+        }
+    }
+
     pub fn selected(&self) -> Option<usize> {
         self.state.selected()
     }
