@@ -7,8 +7,6 @@ pub struct Position {
     pub y: usize,
 }
 
-/// Passed to every component on each event and render call, holding a mutable
-/// reference to your application state.
 pub struct Context<'a, S> {
     pub state: &'a mut S,
 }
@@ -16,18 +14,12 @@ pub struct Context<'a, S> {
 type EventCallback<S> = Box<dyn FnOnce(&mut Components<S>, &mut Context<S>)>;
 
 pub enum EventPropagation<S> {
-    /// Event was not consumed; optionally schedule a callback.
     Ignore(Option<EventCallback<S>>),
-    /// Event was consumed; stop propagation; optionally schedule a callback.
     Consume(Option<EventCallback<S>>),
 }
 
 pub trait Component<S> {
-    fn handle_events(
-        &mut self,
-        _event: &Event,
-        _context: &mut Context<S>,
-    ) -> EventPropagation<S> {
+    fn handle_events(&mut self, _event: &Event, _context: &mut Context<S>) -> EventPropagation<S> {
         EventPropagation::Ignore(None)
     }
 
@@ -45,10 +37,7 @@ pub struct Components<S> {
 
 impl<S> Components<S> {
     pub fn new(area: Rect) -> Self {
-        Self {
-            components: vec![],
-            area,
-        }
+        Self { components: vec![], area }
     }
 
     pub fn area(&self) -> Rect {
@@ -76,7 +65,6 @@ impl<S> Components<S> {
         None
     }
 
-    /// Returns true if any component consumed the event.
     pub fn handle_events(&mut self, event: &Event, context: &mut Context<S>) -> bool {
         let mut callbacks: Vec<EventCallback<S>> = vec![];
         let mut consumed = false;
