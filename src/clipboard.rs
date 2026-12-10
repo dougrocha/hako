@@ -42,26 +42,29 @@ mod wayland {
 
     impl Clipboard for WaylandClipboard {
         fn write(&self, text: &str) -> Result<(), ClipboardError> {
-            let mut child = Command::new("wl-copy").stdin(Stdio::piped()).spawn()?;
-
-            if let Some(mut stdin) = child.stdin.take() {
-                stdin.write_all(text.as_bytes())?;
-            }
-
-            Ok(())
+            wl_copy(&[], text.as_bytes())
         }
 
         fn write_image(&self, path: &Path) -> Result<(), ClipboardError> {
             let uri = format!("file://{}\n", percent_encode_path(path));
-
-            let mut child = Command::new("wl-copy").arg("--type").arg("text/uri-list").stdin(Stdio::piped()).spawn()?;
-
-            if let Some(mut stdin) = child.stdin.take() {
-                stdin.write_all(uri.as_bytes())?;
-            }
-
-            Ok(())
+            wl_copy(&["--type", "text/uri-list"], uri.as_bytes())
         }
+    }
+
+    /// wl-copy forks a daemon that serves the clipboard and exits once it has
+    /// read its input, so waiting here is quick and leaves no zombie behind.
+    /// Its stdout and stderr go nowhere: the daemon would inherit them, and a
+    /// pipe would stay open as long as the clipboard holds this value.
+    fn wl_copy(args: &[&str], data: &[u8]) -> Result<(), ClipboardError> {
+        let mut child = Command::new("wl-copy")
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()?;
+        child.stdin.take().expect("stdin is piped").write_all(data)?;
+        let status = child.wait()?;
+        if status.success() { Ok(()) } else { Err(ClipboardError::Command(format!("wl-copy {status}"))) }
     }
 
     fn percent_encode_path(path: &Path) -> String {
