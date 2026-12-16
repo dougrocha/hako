@@ -24,14 +24,14 @@ stack.
 ## Using it
 
 ```toml
-hako = { git = "ssh://git@github.com/dougrocha/hako.git", rev = "<commit>" }
+hako = { git = "https://github.com/dougrocha/hako", rev = "<commit>" }
 ```
 
 To work on hako and a user of it together, point the user at your checkout in
 its `.cargo/config.toml` instead of editing its `Cargo.toml`:
 
 ```toml
-[patch."ssh://git@github.com/dougrocha/hako.git"]
+[patch."https://github.com/dougrocha/hako"]
 hako = { path = "../hako" }
 ```
 
