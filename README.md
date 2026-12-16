@@ -1,5 +1,9 @@
 # Hako
 
+> Hako now lives in [Kura](https://github.com/dougrocha/kura/tree/main/hako),
+> the one project that uses it. This repo is archived so older versions of Kura
+> still build.
+
 Hako stands for "box" in Japanese (箱). It's my Rust library of common
 utilities, used by [Kura](https://github.com/dougrocha/kura) and anything else
 that needs them.
